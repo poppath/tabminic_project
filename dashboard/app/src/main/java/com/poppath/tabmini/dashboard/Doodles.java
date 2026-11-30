@@ -126,6 +126,32 @@ final class Doodles {
         }
     }
 
+    /** Horizontal percent bar: black frame, black fill proportional to percent. */
+    static class Bar extends View {
+        private final float pct;
+
+        Bar(Context ctx, float pct) {
+            super(ctx);
+            this.pct = Math.max(0, Math.min(100, pct));
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), sw = 4;
+            RectF frame = new RectF(sw / 2, sw / 2, w - sw / 2, h - sw / 2);
+            c.drawRoundRect(frame, h / 2, h / 2, fill(Color.WHITE));
+            if (pct > 0) {
+                c.save();
+                Path clip = new Path();
+                clip.addRoundRect(frame, h / 2, h / 2, Path.Direction.CW);
+                c.clipPath(clip);
+                c.drawRect(0, 0, w * pct / 100f, h, fill(Color.BLACK));
+                c.restore();
+            }
+            c.drawRoundRect(frame, h / 2, h / 2, stroke(sw));
+        }
+    }
+
     /** Cat mascot that greets you; ears, whiskers, smile. */
     static class Mascot extends View {
         Mascot(Context ctx) {

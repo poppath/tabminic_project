@@ -179,6 +179,71 @@ public class MainActivity extends Activity {
 
         // Bot team card
         renderBots();
+        renderLlm();
+    }
+
+    // ---------- LLM usage card (llm_limits / llm_models_today in bots.json) ----------
+
+    private void addBar(LinearLayout card, float pct, int heightPx) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, heightPx);
+        lp.setMargins(0, 6, 0, 10);
+        card.addView(new Doodles.Bar(this, pct), lp);
+    }
+
+    private void renderLlm() {
+        LinearLayout card = newCard("การใช้งาน LLM");
+        File dir = getExternalFilesDir(null);
+        File f = dir == null ? null : new File(dir, "bots.json");
+        try {
+            if (f == null || !f.exists()) throw new Exception("no file");
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new FileReader(f))) {
+                String l;
+                while ((l = br.readLine()) != null) sb.append(l);
+            }
+            JSONObject j = new JSONObject(sb.toString());
+            org.json.JSONArray limits = j.optJSONArray("llm_limits");
+            if (limits == null || limits.length() == 0) {
+                card.addView(text("อ่านโควตาไม่ได้รอบนี้", 20, false));
+            } else {
+                for (int i = 0; i < limits.length(); i++) {
+                    JSONObject o = limits.getJSONObject(i);
+                    double pct = o.optDouble("used_percent", 0);
+                    String label = o.optString("label");
+                    String prov = o.optString("provider");
+                    String resets = o.optString("resets");
+                    LinearLayout row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    String head = (pct >= 80 ? "▲ " : "") + (prov.isEmpty() ? "" : prov + " · ") + label;
+                    TextView tl = text(head, 20, pct >= 80);
+                    row.addView(tl, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                    row.addView(text(Math.round(pct) + "%", 34, true));
+                    card.addView(row);
+                    addBar(card, (float) pct, 36);
+                    if (!resets.isEmpty()) card.addView(text("รีเซ็ต " + resets, 15, false));
+                }
+            }
+
+            org.json.JSONArray models = j.optJSONArray("llm_models_today");
+            card.addView(text("โมเดลที่ใช้วันนี้", 20, true));
+            if (models == null || models.length() == 0) {
+                card.addView(gray("ยังไม่มีข้อมูลโมเดลวันนี้", 16));
+            } else {
+                for (int i = 0; i < Math.min(6, models.length()); i++) {
+                    JSONObject o = models.getJSONObject(i);
+                    double share = o.optDouble("share_percent", 0);
+                    card.addView(text(o.optString("model") + " · " + o.optInt("requests") + " ครั้ง · "
+                            + Math.round(share) + "%", 18, false));
+                    addBar(card, (float) share, 20);
+                }
+            }
+        } catch (Exception e) {
+            card.removeAllViews();
+            card.addView(text("การใช้งาน LLM", 22, true));
+            card.addView(text("อ่านโควตาไม่ได้รอบนี้", 20, false));
+        }
     }
 
     // ---------- Bot team card (bots.json pushed by sync-bots.ps1) ----------
