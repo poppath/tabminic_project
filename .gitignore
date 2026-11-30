@@ -1,0 +1,21 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# Logs & Temp
+*.log
+*.tmp
+temp/
+tmp/
+
+# Local secrets / env
+.env
+.env.local
+
+# Android / ADB artifacts (uncomment if you pull large APKs or backups)
+# *.apk
+# *.ab
