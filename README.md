@@ -28,3 +28,10 @@ adb -s F5E95305 shell getprop ro.build.version.release
 # ดูรายการไฟล์ใน Internal shared storage
 adb -s F5E95305 shell ls /sdcard
 ```
+
+## Development environment (Windows)
+- JDK: Temurin 17 (JAVA_HOME = C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot)
+- Android SDK: C:\Android\Sdk (ANDROID_HOME), platforms android-30 and android-34, build-tools 34.0.0, cmdline-tools
+- scrcpy (Genymobile.scrcpy 5.0.1) for screen mirroring
+- Gradle: use the Gradle wrapper (gradlew) per project; target device is Android 11 (API 30)
+
