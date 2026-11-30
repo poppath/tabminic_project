@@ -26,3 +26,8 @@ build/
 local.properties
 *.iml
 .idea/
+
+# private data / screenshots
+bots.json
+shots/
+

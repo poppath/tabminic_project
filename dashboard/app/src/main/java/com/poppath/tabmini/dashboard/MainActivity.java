@@ -176,6 +176,94 @@ public class MainActivity extends Activity {
         for (String line : loadTodos()) {
             td.addView(text(line, 20, false));
         }
+
+        // Bot team card
+        renderBots();
+    }
+
+    // ---------- Bot team card (bots.json pushed by sync-bots.ps1) ----------
+
+    private TextView gray(String s, int sp) {
+        TextView t = text(s, sp, false);
+        t.setTextColor(Color.rgb(120, 120, 120));
+        return t;
+    }
+
+    private void renderBots() {
+        LinearLayout card = newCard("ทีมบอตวันนี้");
+        File dir = getExternalFilesDir(null);
+        File f = dir == null ? null : new File(dir, "bots.json");
+        if (f == null || !f.exists()) {
+            card.addView(text("ยังไม่มีข้อมูลบอต (รอ sync-bots.ps1)", 20, false));
+            return;
+        }
+        try {
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new FileReader(f))) {
+                String l;
+                while ((l = br.readLine()) != null) sb.append(l);
+            }
+            JSONObject j = new JSONObject(sb.toString());
+            JSONObject t = j.getJSONObject("totals");
+            String gen = j.optString("generated_at", "");
+            SimpleDateFormat pf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+            long now = System.currentTimeMillis();
+            long genMs = 0;
+            try { genMs = pf.parse(gen).getTime(); } catch (Exception ignored) { }
+
+            card.addView(text("ทำงานวันนี้ " + t.optInt("active_today") + "/" + t.optInt("agents")
+                    + " ตัว · งานวันนี้ " + t.optInt("turns_today"), 21, true));
+            card.addView(text("routine สำเร็จ " + t.optInt("routines_ok_today") + " · ล้มเหลว "
+                    + t.optInt("routines_failed_today") + " · อัปเดต "
+                    + (gen.length() >= 16 ? gen.substring(11, 16) : gen), 18, false));
+            if (genMs == 0 || now - genMs > 30 * 60 * 1000L) {
+                TextView st = text("⚠ ข้อมูลไม่อัปเดต", 20, true);
+                card.addView(st);
+            }
+
+            org.json.JSONArray arr = j.getJSONArray("agents");
+            List<JSONObject> active = new ArrayList<>();
+            List<String> quiet = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject a = arr.getJSONObject(i);
+                long last = 0;
+                try { last = pf.parse(a.optString("last_active")).getTime(); } catch (Exception ignored) { }
+                boolean isQuiet = !a.optBoolean("active_today") && (last == 0 || now - last > 24 * 3600 * 1000L);
+                if (isQuiet && !a.optString("state").equals("error") && !a.optString("state").equals("working")) {
+                    quiet.add(a.optString("name"));
+                } else {
+                    active.add(a);
+                }
+            }
+            java.util.Collections.sort(active, (x, y) -> {
+                int rx = rank(x), ry = rank(y);
+                if (rx != ry) return rx - ry;
+                return y.optString("last_active").compareTo(x.optString("last_active"));
+            });
+
+            for (JSONObject a : active) {
+                String state = a.optString("state");
+                String sym = state.equals("working") ? "▶ กำลังทำ" : state.equals("error") ? "▲ มีปัญหา" : "● ปกติ";
+                String la = a.optString("last_active");
+                String hm = la.length() >= 16 ? la.substring(11, 16) : la;
+                String line = sym + "  " + a.optString("name") + "  · " + a.optInt("turns_today") + " งาน · " + hm;
+                card.addView(text(line, 19, !state.equals("idle")));
+            }
+            if (!quiet.isEmpty()) {
+                StringBuilder q = new StringBuilder("เงียบเกิน 24 ชม. (" + quiet.size() + "): ");
+                for (int i = 0; i < quiet.size(); i++) q.append(i == 0 ? "" : ", ").append(quiet.get(i));
+                card.addView(gray(q.toString(), 16));
+            }
+        } catch (Exception e) {
+            card.addView(text("อ่านข้อมูลบอตไม่ได้: " + e.getMessage(), 18, false));
+        }
+    }
+
+    private static int rank(JSONObject a) {
+        String s = a.optString("state");
+        if (s.equals("error")) return 0;
+        if (s.equals("working")) return 1;
+        return a.optBoolean("active_today") ? 2 : 3;
     }
 
     // ---------- Calendar ----------
