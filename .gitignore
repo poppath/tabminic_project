@@ -19,3 +19,10 @@ tmp/
 # Android / ADB artifacts (uncomment if you pull large APKs or backups)
 # *.apk
 # *.ab
+
+# Android build
+.gradle/
+build/
+local.properties
+*.iml
+.idea/

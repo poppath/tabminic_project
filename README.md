@@ -35,3 +35,7 @@ adb -s F5E95305 shell ls /sdcard
 - scrcpy (Genymobile.scrcpy 5.0.1) for screen mirroring
 - Gradle: use the Gradle wrapper (gradlew) per project; target device is Android 11 (API 30)
 
+
+## Dashboard app
+See dashboard/ : e-ink daily dashboard (calendar of waradhapobb@gmail.com via on-device Calendar Provider, Open-Meteo weather for Bangkok, to-do from /sdcard/Android/data/com.poppath.tabmini.dashboard/files/todo.txt). Build: cd dashboard; .\gradlew.bat assembleDebug. BOOX may disable newly installed apps: run adb shell pm enable com.poppath.tabmini.dashboard.
+
